@@ -1,0 +1,74 @@
+# ========================================================
+# Production Multi-Container Docker Compose
+# Location: docker/docker-compose.yml
+# ========================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    platform: linux/arm64
+    container_name: augmont-postgres
+    restart: unless-stopped
+    env_file:
+      - ../config/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d augmont_catalog_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - catalog-network
+
+  backend:
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    container_name: augmont-backend
+    restart: unless-stopped
+    stop_grace_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../config/.env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      - backend_uploads:/app/uploads
+    networks:
+      - catalog-network
+
+  frontend:
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+    container_name: augmont-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "4200:80"
+    networks:
+      - catalog-network
+
+networks:
+  catalog-network:
+    driver: bridge
+
+volumes:
+  pgdata:
+    driver: local
+  backend_uploads:
+    driver: local

@@ -1,0 +1,1299 @@
+{
+  "info": {
+    "_postman_id": "01934c9e-9000-7000-8000-000000000001",
+    "name": "Augmont Enterprise Product & Category Management API",
+    "description": "Complete Postman Collection covering all implemented APIs for the Enterprise Product & Category Management System (Auth, RBAC, Categories CRUD, Products CRUD with image upload, Asynchronous Bulk Upload with SSE & crash recovery, Zero-RAM Streaming CSV/XLSX Report Export, and Admin Audit Logs).\n\nQuick Start:\n1. Import this collection and `Augmont_Catalog_Local.postman_environment.json`.\n2. Run `Authentication > Login (Admin)` — it automatically stores `{{token}}` and `{{adminToken}}`.\n3. Optionally run `Authentication > Login (Standard User)` to populate `{{userToken}}` for RBAC 403 verification requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "01934c9e-5e20-7212-8874-95821035b491",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "01934c9e-5e20-7212-8874-95821035b501",
+      "type": "string"
+    },
+    {
+      "key": "jobId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "managedUserId",
+      "value": "01934c9e-5e20-7212-8874-95821035b482",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "description": "Service liveness and health check endpoints.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Public liveness endpoint returning service status and ISO timestamp."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "description": "JWT authentication (Argon2id verification) and profile lookup. Accounts are provisioned internally by Admins via /api/users.",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  const tok = json.accessToken || json?.data?.accessToken || json?.data?.token;",
+                  "  if (tok) {",
+                  "    pm.collectionVariables.set('token', tok);",
+                  "    pm.collectionVariables.set('adminToken', tok);",
+                  "    pm.environment.set('token', tok);",
+                  "    pm.environment.set('adminToken', tok);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticates the pre-seeded Admin account (`admin@augmont.com`) and stores `token` and `adminToken`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Standard User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  const tok = json.accessToken || json?.data?.accessToken || json?.data?.token;",
+                  "  if (tok) {",
+                  "    pm.collectionVariables.set('userToken', tok);",
+                  "    pm.environment.set('userToken', tok);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticates the pre-seeded Standard User (`user@augmont.com`) and stores `userToken` for testing RBAC restrictions."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User Profile (/me)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Returns the authenticated user's profile and role from the active JWT."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "description": "Category CRUD operations with RBAC enforcement and audit logging.",
+      "item": [
+        {
+          "name": "List Categories (Paginated, Search & Sort)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories?page=1&limit=10&sortBy=createdAt&sortOrder=DESC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Optional page number (omit page & limit to fetch all categories for dropdowns)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Optional page size (max 100)"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Case-insensitive category name filter"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "description": "name | createdAt | updatedAt"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "DESC",
+                  "description": "ASC | DESC"
+                }
+              ]
+            },
+            "description": "Lists active categories annotated with live `productCount`. Supports optional pagination (`page`, `limit`), `search`, and sorting (`sortBy`, `sortOrder`). Calling without `page`/`limit` returns all active categories."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Category By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Fetches single category details, creator/updater metadata, and associated products."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  const id = json?.data?.category?.id;",
+                  "  if (id) {",
+                  "    pm.collectionVariables.set('categoryId', id);",
+                  "    pm.environment.set('categoryId', id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Platinum Bullion\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ]
+            },
+            "description": "Creates a new category (Admin or Standard User) and writes a CREATE audit log entry. Automatically updates `{{categoryId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Platinum Bullion & Bars\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Updates an existing category (Admin or Standard User) and records field-level JSONB diff in `audit_logs`."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Paranoid soft-deletes the category and its active products. Requires ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category as Standard User (RBAC 403 Test)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{categoryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "description": "Verifies RBAC enforcement: Standard Users cannot delete categories and receive `HTTP 403 Forbidden`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "description": "Product CRUD with search, filtering, price sorting, pagination, and multipart image upload.",
+      "item": [
+        {
+          "name": "List Products (Paginated, Search, Filter & Sort)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=1&limit=20&search=&sortBy=price&sortOrder=ASC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Max 100"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Matches product name or category name (case-insensitive)"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "minPrice",
+                  "value": "1000",
+                  "disabled": true
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "100000",
+                  "disabled": true
+                },
+                {
+                  "key": "sortBy",
+                  "value": "price",
+                  "description": "price | name | createdAt | updatedAt | category"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "ASC",
+                  "description": "ASC | DESC"
+                }
+              ]
+            },
+            "description": "Server-side paginated product catalog query supporting search, categoryId filter, minPrice/maxPrice range, and multi-column sorting."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Product By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Fetches single product details including category, creator, and updater audit metadata."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Product (Multipart Form Data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  const id = json?.data?.product?.id;",
+                  "  if (id) {",
+                  "    pm.collectionVariables.set('productId', id);",
+                  "    pm.environment.set('productId', id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Augmont 24K 999 10g Gold Coin",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "76500.00",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true,
+                  "description": "Optional image file (JPEG, PNG, WEBP, GIF, max 10MB)"
+                },
+                {
+                  "key": "imageUrl",
+                  "value": "/uploads/products/gold_coin_10g.png",
+                  "type": "text",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Creates a new product (Admin or Standard User) with optional multipart image file upload (`image`) and records an audit log. Saves `{{productId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Augmont 24K 999 10g Gold Coin (Hallmarked)",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "77250.00",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Updates product fields and/or replaces product image, logging field-level JSONB diff to `audit_logs`."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Product (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Paranoid soft-deletes a product. Requires ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Product as Standard User (RBAC 403 Test)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Verifies RBAC enforcement: Standard Users cannot delete products and receive `HTTP 403 Forbidden`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Bulk Upload & Job Tracking",
+      "description": "High-throughput asynchronous CSV/XLSX bulk ingestion (1,000-row atomic transactions), SSE progress streaming, error log exports, and crash-recovery resumption.",
+      "item": [
+        {
+          "name": "List Bulk Upload Jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "status",
+                  "value": "COMPLETED",
+                  "disabled": true,
+                  "description": "PENDING | PROCESSING | COMPLETED | FAILED | INTERRUPTED"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Filter by uploaded fileName"
+                }
+              ]
+            },
+            "description": "Paginated list of bulk upload jobs with status and file name filtering."
+          },
+          "response": []
+        },
+        {
+          "name": "Initiate Bulk Upload (CSV / XLSX)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 202) {",
+                  "  const json = pm.response.json();",
+                  "  const id = json?.data?.jobId;",
+                  "  if (id) {",
+                  "    pm.collectionVariables.set('jobId', id);",
+                  "    pm.environment.set('jobId', id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/bulk-upload/products_sample_100.csv",
+                  "description": "Attach any .csv or .xlsx file from samples/bulk-upload/ (max 50MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload"
+              ]
+            },
+            "description": "Uploads a CSV or XLSX catalog file (`file` field) and immediately returns `202 Accepted` with `jobId`. Deduplicates identical files by SHA-256 hash. Automatically saves `{{jobId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Bulk Job Status Snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload/{{jobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload",
+                "{{jobId}}"
+              ]
+            },
+            "description": "Fetches current REST status snapshot for a bulk upload job (`processedRows`, `failedRows`, `totalRows`, `percentage`, `errorLog`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Stream Bulk Job Progress (SSE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload/{{jobId}}/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload",
+                "{{jobId}}",
+                "progress"
+              ]
+            },
+            "description": "Server-Sent Events (`text/event-stream`) endpoint broadcasting live `progress` and `complete` events with 25-second keepalive heartbeats."
+          },
+          "response": []
+        },
+        {
+          "name": "Download Bulk Job Error Logs (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload/{{jobId}}/errors?format=csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload",
+                "{{jobId}}",
+                "errors"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Downloads row-level validation/processing error logs for a bulk upload job as a CSV file."
+          },
+          "response": []
+        },
+        {
+          "name": "Download Bulk Job Error Logs (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload/{{jobId}}/errors?format=json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload",
+                "{{jobId}}",
+                "errors"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "Downloads row-level validation/processing error logs for a bulk upload job as structured JSON."
+          },
+          "response": []
+        },
+        {
+          "name": "Resume Interrupted / Failed Job",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/bulk-upload/{{jobId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "bulk-upload",
+                "{{jobId}}",
+                "resume"
+              ]
+            },
+            "description": "Resumes an `INTERRUPTED` or `FAILED` bulk upload job from its last committed `processedRows` offset."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports & Streaming Export",
+      "description": "Zero-RAM-buffering HTTP chunked streaming catalog downloads backed by PostgreSQL `pg-query-stream` cursors.",
+      "item": [
+        {
+          "name": "Export Product Catalog (CSV Stream)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/export?format=csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv"
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kolkata",
+                  "description": "IANA timezone for Created At formatting (defaults to Asia/Kolkata)"
+                }
+              ]
+            },
+            "description": "Streams the full product catalog directly from PostgreSQL cursor (`pg-query-stream`) -> `fast-csv` -> HTTP chunked response."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Product Catalog (XLSX Stream)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/export?format=xlsx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "xlsx"
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kolkata",
+                  "description": "IANA timezone for Created At formatting (defaults to Asia/Kolkata)"
+                }
+              ]
+            },
+            "description": "Streams the full product catalog directly from PostgreSQL cursor (`pg-query-stream`) into a streaming OpenXML `.xlsx` archive with constant low memory footprint."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Audit Logs (Admin Only)",
+      "description": "Immutable mutation audit trail with JSONB before/after diffs.",
+      "item": [
+        {
+          "name": "List Audit Logs (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "entityName",
+                  "value": "PRODUCT",
+                  "disabled": true,
+                  "description": "PRODUCT | CATEGORY"
+                },
+                {
+                  "key": "entityId",
+                  "value": "{{productId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "CREATE",
+                  "disabled": true,
+                  "description": "CREATE | UPDATE | DELETE | RESTORE"
+                }
+              ]
+            },
+            "description": "Paginated audit logs query with optional filters (`entityName`, `entityId`, `action`). Restricted to ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "List Audit Logs as Standard User (RBAC 403 Test)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/audit-logs?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Verifies RBAC enforcement: Standard Users cannot view audit logs and receive `HTTP 403 Forbidden`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin Only)",
+      "description": "Admin-only CRUD endpoints to provision, update, and soft-delete Standard User and Administrator accounts.",
+      "item": [
+        {
+          "name": "List Users (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Case-insensitive email filter"
+                },
+                {
+                  "key": "role",
+                  "value": "ADMIN",
+                  "disabled": true,
+                  "description": "ADMIN | USER"
+                }
+              ]
+            },
+            "description": "Lists active users (excluding password hashes) with pagination, email search, and role filter. Restricted to ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User By ID (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{managedUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{managedUserId}}"
+              ]
+            },
+            "description": "Fetches a single user account (without password hash) by UUIDv7. Restricted to ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Create User / Admin (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  const id = json?.data?.user?.id;",
+                  "  if (id) {",
+                  "    pm.collectionVariables.set('managedUserId', id);",
+                  "    pm.environment.set('managedUserId', id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ops.admin@augmont.com\",\n  \"password\": \"Admin@12345\",\n  \"role\": \"ADMIN\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Creates a new USER or ADMIN account with Argon2id password hashing and records a safe audit log entry. Automatically saves `{{managedUserId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User / Admin (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ops.manager@augmont.com\",\n  \"role\": \"USER\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{managedUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{managedUserId}}"
+              ]
+            },
+            "description": "Updates email, role (`USER` or `ADMIN`), or password for a user account. Prevents self-demotion from ADMIN."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Admin Only)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{managedUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{managedUserId}}"
+              ]
+            },
+            "description": "Paranoid soft-deletes a user account and writes a DELETE audit log. Prevents deleting your own active admin account."
+          },
+          "response": []
+        },
+        {
+          "name": "List Users as Standard User (RBAC 403 Test)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Verifies RBAC enforcement: Standard Users cannot access `/api/users` and receive `HTTP 403 Forbidden`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
+

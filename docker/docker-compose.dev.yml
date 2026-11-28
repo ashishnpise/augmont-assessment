@@ -1,0 +1,87 @@
+# ========================================================
+# Development Docker Compose with Hot Reloading (HMR)
+# Location: docker/docker-compose.dev.yml
+# ========================================================
+name: augmont-assessment-dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    platform: linux/arm64
+    container_name: augmont-postgres-dev
+    restart: unless-stopped
+    env_file:
+      - ../config/.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d augmont_catalog_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - catalog-dev-network
+
+  backend:
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: docker/backend.dev.Dockerfile
+    container_name: augmont-backend-dev
+    restart: unless-stopped
+    stop_grace_period: 15s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../config/.env
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    volumes:
+      # Live reload volume mounts for backend source code
+      - ../backend/src:/app/src
+      - ../backend/tsconfig.json:/app/tsconfig.json
+      - backend_uploads_dev:/app/uploads
+      - /app/node_modules
+    networks:
+      - catalog-dev-network
+
+  frontend:
+    platform: linux/arm64
+    build:
+      context: ..
+      dockerfile: docker/frontend.dev.Dockerfile
+    container_name: augmont-frontend-dev
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:4200"
+    volumes:
+      # Live reload volume mounts for Angular frontend code
+      - ../frontend/src:/app/src
+      - ../frontend/public:/app/public
+      - ../frontend/angular.json:/app/angular.json
+      - ../frontend/tailwind.config.js:/app/tailwind.config.js
+      - ../frontend/tsconfig.json:/app/tsconfig.json
+      - ../frontend/tsconfig.app.json:/app/tsconfig.app.json
+      - /app/node_modules
+    networks:
+      - catalog-dev-network
+
+networks:
+  catalog-dev-network:
+    driver: bridge
+
+volumes:
+  pgdata_dev:
+    driver: local
+  backend_uploads_dev:
+    driver: local
