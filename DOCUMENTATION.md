@@ -49,7 +49,7 @@
 |                                                                                               |
 |  +--------------------+  +--------------------+  +--------------------+  +------------------+ |
 |  |   Auth & RBAC      |  | Categories Module  |  |  Products Catalog  |  |  Audit Logging   | |
-|  |  (Argon2id + JWT)  |  |  (CRUD + Audits)   |  | (rxResource Query) |  |  (JSONB Diffs)   | |
+|  |   (bcrypt + JWT)   |  |  (CRUD + Audits)   |  | (rxResource Query) |  |  (JSONB Diffs)   | |
 |  +--------------------+  +--------------------+  +--------------------+  +------------------+ |
 |                                                                                               |
 |  +--------------------------------------------+  +------------------------------------------+ |
@@ -103,11 +103,11 @@ augmont-assessment-backend/
 │       ├── config/                # Environment variables & Sequelize DB connection
 │       ├── database/
 │       │   ├── migrations/        # 5 DDL migrations (UUIDv7, indexes, paranoid)
-│       │   └── seeders/           # Seed fixtures with Argon2id hashed credentials
+│       │   └── seeders/           # Seed fixtures with bcrypt hashed credentials
 │       ├── middlewares/           # JWT auth, RBAC 403 guard, Zod validator, Multer
 │       ├── models/                # User, Category, Product, BulkUploadJob, AuditLog
 │       ├── modules/               # auth, categories, products, bulk-upload, reports, audit-logs
-│       └── utils/                 # UUIDv7 generator, Argon2 password utility, Logger
+│       └── utils/                 # UUIDv7 generator, bcrypt password utility, Logger
 └── frontend/                      # Angular 21 client application (Zoneless + Signals)
     ├── package.json
     ├── angular.json
@@ -164,7 +164,7 @@ All relational models use **UUIDv7 (RFC 9562)**:
   - JSONB `before` and `after` snapshots for complete audit transparency
 
 ### 4.3 Authentication & Role-Based Access Control
-- **Password Security**: Uses Argon2id (memory-hard, resistant to GPU/ASIC attacks).
+- **Password Security**: Uses bcrypt (`saltRounds: 12`) with automatic per-user cryptographic salting.
 - **JWT Authentication**: 24-hour expiration tokens supported via `Authorization: Bearer <token>` and `?token=<token>` query parameter (specifically enabling native browser `EventSource` connections).
 - **RBAC Matrix**:
   - `ROLE_ADMIN`: Full CRUD permissions on categories, products, bulk uploads, streaming exports, and audit logs.

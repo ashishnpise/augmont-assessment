@@ -64,7 +64,7 @@ augmont-assessment-backend/
 |                                                                                                   |
 |  +--------------------+  +--------------------+  +--------------------+  +--------------------+   |
 |  |   Auth & RBAC      |  | Categories Module  |  |  Products Catalog  |  |   Audit Logging    |   |
-|  |  (Argon2id + JWT)  |  |  (CRUD + Audits)   |  | (rxResource Query) |  |   (JSONB Diffs)    |   |
+|  |   (bcrypt + JWT)   |  |  (CRUD + Audits)   |  | (rxResource Query) |  |   (JSONB Diffs)    |   |
 |  +--------------------+  +--------------------+  +--------------------+  +--------------------+   |
 |                                                                                                   |
 |  +--------------------------------------------+  +--------------------------------------------+   |
@@ -182,7 +182,7 @@ All protected endpoints require an `Authorization: Bearer <JWT_TOKEN>` header (o
 | # | HTTP Method | Endpoint Path | Access / RBAC | Description |
 | :---: | :--- | :--- | :--- | :--- |
 | **1** | `GET` | `/api/health` | Public | System liveness probe returning status and server timestamp. |
-| **2** | `POST` | `/api/auth/register` | Public | Registers a new user account (`email`, `password`, optional `role`) with Argon2id hashing. |
+| **2** | `POST` | `/api/auth/register` | Public | Registers a new user account (`email`, `password`, optional `role`) with bcrypt hashing. |
 | **3** | `POST` | `/api/auth/login` | Public | Validates credentials and returns JWT bearer token (`accessToken`) and user profile. |
 | **4** | `GET` | `/api/auth/me` | Authenticated | Fetches profile and current role of the authenticated token owner. |
 | **5** | `GET` | `/api/categories` | Public / Optional | Lists active categories with live `productCount`; supports optional `page`, `limit`, `search`, `sortBy`, `sortOrder` (returns all if unpaginated). |
@@ -205,7 +205,7 @@ All protected endpoints require an `Authorization: Bearer <JWT_TOKEN>` header (o
 | **22** | `GET` | `/api/audit-logs` | **Admin Only** | Paginated audit trail (`page`, `limit`, `entityName`, `entityId`, `action`) with JSONB diffs. Returns `HTTP 403` for Standard Users. |
 | **23** | `GET` | `/api/users` | **Admin Only** | Paginated list of users (`page`, `limit`, `search`, `role`) excluding password hashes. |
 | **24** | `GET` | `/api/users/:id` | **Admin Only** | Fetches a single user account by UUIDv7 ID. |
-| **25** | `POST` | `/api/users` | **Admin Only** | Creates a new `USER` or `ADMIN` account with Argon2id password hashing and audit log. |
+| **25** | `POST` | `/api/users` | **Admin Only** | Creates a new `USER` or `ADMIN` account with bcrypt password hashing and audit log. |
 | **26** | `PUT` | `/api/users/:id` | **Admin Only** | Updates user email, role (`USER`/`ADMIN`), or password (prevents self-demotion). |
 | **27** | `DELETE` | `/api/users/:id` | **Admin Only** | Paranoid soft-deletes a user account (prevents self-deletion). |
 
@@ -374,7 +374,7 @@ The Angular development client is now accessible at `http://localhost:4200`.
 
 ## 🔒 Security Best Practices Implemented
 
-* **Password Hashing**: State-of-the-art **Argon2id** password hashing (`timeCost: 3`, `memoryCost: 65536`) resistant to GPU-based attacks.
+* **Password Hashing**: Adaptive **bcrypt** password hashing (`saltRounds: 12`) with per-password cryptographic salting.
 * **Strict Payload Validation**: Every incoming request payload is validated against strict **Zod schemas** (`validateRequest` middleware) before reaching business logic controllers.
 * **Parametric SQL**: All database operations use Sequelize parameterized queries and sanitization, mitigating SQL injection vectors.
 * **Static Asset Sanitization**: Multer filters strictly validate file extensions and MIME types (`image/jpeg`, `image/png`, `image/webp`, `image/gif` for products; `csv`, `xlsx` for bulk uploads).

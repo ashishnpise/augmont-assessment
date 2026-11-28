@@ -1,23 +1,23 @@
-import argon2 from 'argon2';
+import bcrypt from 'bcrypt';
+
+const SALT_ROUNDS = 12;
 
 /**
- * Hashes a plaintext password using Argon2id.
+ * Hashes a plaintext password using bcrypt.
  */
 export async function hashPassword(password: string): Promise<string> {
-  return argon2.hash(password, {
-    type: argon2.argon2id,
-    memoryCost: 65536, // 64 MB
-    timeCost: 3,
-    parallelism: 1,
-  });
+  return bcrypt.hash(password, SALT_ROUNDS);
 }
 
 /**
- * Verifies a plaintext password against an Argon2 hash.
+ * Verifies a plaintext password against a bcrypt hash.
  */
 export async function verifyPassword(hash: string, plain: string): Promise<boolean> {
+  if (!hash || !plain) {
+    return false;
+  }
   try {
-    return await argon2.verify(hash, plain);
+    return await bcrypt.compare(plain, hash);
   } catch {
     return false;
   }

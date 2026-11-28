@@ -1,21 +1,13 @@
 'use strict';
-const argon2 = require('argon2');
+const bcrypt = require('bcrypt');
+
+const SALT_ROUNDS = 12;
 
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   up: async (queryInterface) => {
-    const adminHash = await argon2.hash('Admin@12345', {
-      type: argon2.argon2id,
-      memoryCost: 65536,
-      timeCost: 3,
-      parallelism: 1,
-    });
-    const userHash = await argon2.hash('User@12345', {
-      type: argon2.argon2id,
-      memoryCost: 65536,
-      timeCost: 3,
-      parallelism: 1,
-    });
+    const adminHash = await bcrypt.hash('Admin@12345', SALT_ROUNDS);
+    const userHash = await bcrypt.hash('User@12345', SALT_ROUNDS);
 
     await queryInterface.bulkInsert('users', [
       {

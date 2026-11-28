@@ -87,7 +87,7 @@
     },
     {
       "name": "Authentication",
-      "description": "JWT authentication (Argon2id verification) and profile lookup. Accounts are provisioned internally by Admins via /api/users.",
+      "description": "JWT authentication (bcrypt verification) and profile lookup. Accounts are provisioned internally by Admins via /api/users.",
       "item": [
         {
           "name": "Login (Admin)",
@@ -1183,7 +1183,7 @@
                 "users"
               ]
             },
-            "description": "Creates a new USER or ADMIN account with Argon2id password hashing and records a safe audit log entry. Automatically saves `{{managedUserId}}`."
+            "description": "Creates a new USER or ADMIN account with bcrypt password hashing and records a safe audit log entry. Automatically saves `{{managedUserId}}`."
           },
           "response": []
         },
