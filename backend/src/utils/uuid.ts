@@ -26,10 +26,10 @@ export function generateUuidV7(): string {
 
   // 48-bit timestamp in hex (12 hex characters)
   const timeHex = timestamp.toString(16).padStart(12, '0');
-  
+
   // 4-bit version (7) + 12-bit sequence (4 hex characters)
   const verSeqHex = '7' + sequence.toString(16).padStart(3, '0');
-  
+
   // 8 random bytes
   const randomBytes = crypto.randomBytes(8);
   // Set RFC variant (10xx in highest 2 bits of octet 8)
@@ -38,11 +38,4 @@ export function generateUuidV7(): string {
 
   // 8-4-4-4-12 representation
   return `${timeHex.slice(0, 8)}-${timeHex.slice(8, 12)}-${verSeqHex}-${randHex.slice(0, 4)}-${randHex.slice(4, 16)}`;
-}
-
-/**
- * Generates a standard RFC 4122 v4 UUID using Node 24 native crypto.randomUUID().
- */
-export function generateUuidV4(): string {
-  return crypto.randomUUID();
 }
