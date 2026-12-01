@@ -9,6 +9,9 @@ WORKDIR /app
 COPY frontend/package*.json frontend/.npmrc* ./
 RUN npm install
 
+# Provide Docker dev proxy configuration referenced by angular.json
+COPY docker/proxy.conf.json ./proxy.conf.json
+
 # Expose Angular CLI development server port
 EXPOSE 4200
 

@@ -69,6 +69,7 @@ services:
       - ../frontend/src:/app/src
       - ../frontend/public:/app/public
       - ../frontend/angular.json:/app/angular.json
+      - ../docker/proxy.conf.json:/app/proxy.conf.json
       - ../frontend/tailwind.config.js:/app/tailwind.config.js
       - ../frontend/tsconfig.json:/app/tsconfig.json
       - ../frontend/tsconfig.app.json:/app/tsconfig.app.json
